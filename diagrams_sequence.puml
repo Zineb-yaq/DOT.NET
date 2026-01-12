@@ -1,0 +1,479 @@
+@startuml InkFlow_Blog_Sequence_Diagrams
+
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+skinparam sequenceLifeLineBackgroundColor #FFC1CC
+skinparam sequenceLifeLineBorderColor #F8BBD9
+skinparam sequenceParticipantBackgroundColor #FFD1DC
+skinparam sequenceParticipantBorderColor #F8BBD9
+
+title InkFlow Blog - Diagrammes de Séquence
+
+' ===============================================
+' 1. INSCRIPTION D'UN UTILISATEUR
+' ===============================================
+
+@startuml Inscription_Utilisateur
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 1. Inscription d'un Utilisateur
+
+actor Visiteur as V
+participant "AuthController" as AC
+participant "AuthentificationService" as AS
+participant "CompteRepository" as CR
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+V -> AC: GET /Auth/Register
+AC -> V: Affiche formulaire d'inscription
+
+V -> AC: POST /Auth/Register\n(nom, email, motDePasse)
+AC -> AS: RegisterAsync(registerModel)
+
+AS -> CR: GetByEmailAsync(email)
+CR -> DB: Find user by email
+DB -> SQL: SELECT * FROM Comptes WHERE Email = ?
+SQL -> DB: Résultat
+DB -> CR: User ou null
+CR -> AS: User existant ou null
+
+alt Email déjà utilisé
+    AS -> AC: Erreur "Email déjà utilisé"
+    AC -> V: Message d'erreur
+else Email disponible
+    AS -> AS: Créer nouvel Utilisateur
+    AS -> CR: AddAsync(utilisateur)
+    CR -> DB: Add(utilisateur)
+    DB -> SQL: INSERT INTO Comptes VALUES(...)
+    SQL -> DB: Confirmation
+    DB -> CR: Utilisateur créé
+    CR -> AS: Utilisateur créé
+    AS -> AC: Succès
+    AC -> V: Redirection vers Login avec message succès
+end
+
+@enduml
+
+' ===============================================
+' 2. CONNEXION D'UN UTILISATEUR
+' ===============================================
+
+@startuml Connexion_Utilisateur
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 2. Connexion d'un Utilisateur
+
+actor Utilisateur as U
+participant "AuthController" as AC
+participant "AuthentificationService" as AS
+participant "CompteRepository" as CR
+participant "ApplicationDbContext" as DB
+participant "SessionHelper" as SH
+database "SQL Server" as SQL
+
+U -> AC: GET /Auth/Login
+AC -> U: Affiche formulaire de connexion
+
+U -> AC: POST /Auth/Login\n(email, motDePasse)
+AC -> AS: LoginAsync(loginModel)
+
+AS -> CR: GetByEmailAsync(email)
+CR -> DB: Find user by email
+DB -> SQL: SELECT * FROM Comptes WHERE Email = ?
+SQL -> DB: Utilisateur trouvé
+DB -> CR: Utilisateur
+CR -> AS: Utilisateur
+
+AS -> AS: Vérifier mot de passe
+alt Mot de passe correct
+    AS -> AC: Utilisateur authentifié
+    AC -> SH: SetUserSession(utilisateur)
+    SH -> SH: Stocker données en session
+    AC -> U: Redirection vers Home/Index
+else Mot de passe incorrect
+    AS -> AC: Erreur "Identifiants invalides"
+    AC -> U: Message d'erreur
+end
+
+@enduml
+
+' ===============================================
+' 3. CONSULTATION DU CATALOGUE
+' ===============================================
+
+@startuml Consultation_Catalogue
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 3. Consultation du Catalogue d'Articles
+
+actor Utilisateur as U
+participant "HomeController" as HC
+participant "ArticleService" as AS
+participant "ArticleRepository" as AR
+participant "CategorieRepository" as CR
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+U -> HC: GET /Home/Index\n(search?, categorieId?)
+HC -> AS: GetArticlesAsync(search, categorieId)
+
+AS -> AR: GetAllAsync()
+AR -> DB: Articles.Include(Categorie)
+DB -> SQL: SELECT a.*, c.* FROM Articles a\nLEFT JOIN Categories c ON a.CategorieId = c.Id
+
+alt Recherche spécifiée
+    DB -> SQL: WHERE a.Titre LIKE '%search%'\nOR a.Auteur LIKE '%search%'
+end
+
+alt Catégorie spécifiée
+    DB -> SQL: AND a.CategorieId = categorieId
+end
+
+SQL -> DB: Liste des articles
+DB -> AR: Articles avec catégories
+AR -> AS: Articles filtrés
+
+AS -> HC: Liste des articles
+HC -> CR: GetAllAsync() (pour dropdown catégories)
+CR -> DB: Categories.ToList()
+DB -> SQL: SELECT * FROM Categories
+SQL -> DB: Liste des catégories
+DB -> CR: Catégories
+CR -> HC: Catégories
+
+HC -> U: Vue Index avec articles et catégories
+
+@enduml
+
+' ===============================================
+' 4. AJOUT AUX FAVORIS
+' ===============================================
+
+@startuml Ajout_Favoris
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 4. Ajout d'un Article aux Favoris
+
+actor Utilisateur as U
+participant "FavorisController" as FC
+participant "FavoriService" as FS
+participant "FavoriRepository" as FR
+participant "SessionHelper" as SH
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+U -> FC: POST /Favoris/Ajouter/{articleId}
+FC -> SH: GetUserId()
+SH -> FC: userId
+
+FC -> FS: AjouterFavoriAsync(userId, articleId)
+FS -> FR: ExistsAsync(userId, articleId)
+FR -> DB: Any(f => f.UtilisateurId == userId && f.ArticleId == articleId)
+DB -> SQL: SELECT COUNT(*) FROM Favoris\nWHERE UtilisateurId = ? AND ArticleId = ?
+SQL -> DB: Count
+DB -> FR: Boolean
+FR -> FS: Existe déjà ou non
+
+alt Favori n'existe pas
+    FS -> FS: Créer nouveau Favori
+    FS -> FR: AddAsync(favori)
+    FR -> DB: Add(favori)
+    DB -> SQL: INSERT INTO Favoris VALUES(userId, articleId, NOW())
+    SQL -> DB: Confirmation
+    DB -> FR: Favori créé
+    FR -> FS: Succès
+    FS -> FC: Succès
+    FC -> U: Message "Article ajouté aux favoris"
+else Favori existe déjà
+    FS -> FC: Information "Déjà en favoris"
+    FC -> U: Message informatif
+end
+
+@enduml
+
+' ===============================================
+' 5. TÉLÉCHARGEMENT D'UN PDF
+' ===============================================
+
+@startuml Telechargement_PDF
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 5. Téléchargement d'un PDF
+
+actor Utilisateur as U
+participant "HomeController" as HC
+participant "TelechargementService" as TS
+participant "ArticleRepository" as AR
+participant "TelechargementRepository" as TR
+participant "SessionHelper" as SH
+participant "ApplicationDbContext" as DB
+participant "FileSystem" as FS
+database "SQL Server" as SQL
+
+U -> HC: GET /Home/TelechargerPdf/{articleId}
+HC -> SH: GetUserId()
+SH -> HC: userId (peut être null si non connecté)
+
+HC -> AR: GetByIdAsync(articleId)
+AR -> DB: FindAsync(articleId)
+DB -> SQL: SELECT * FROM Articles WHERE Id = ?
+SQL -> DB: Article
+DB -> AR: Article
+AR -> HC: Article
+
+alt Article existe et a un PDF
+    HC -> TS: EnregistrerTelechargementAsync(userId, articleId, ipAddress)
+    TS -> TS: Créer Telechargement
+    TS -> TR: AddAsync(telechargement)
+    TR -> DB: Add(telechargement)
+    DB -> SQL: INSERT INTO Telechargements VALUES(...)
+    SQL -> DB: Confirmation
+    DB -> TR: Téléchargement enregistré
+    TR -> TS: Succès
+    TS -> HC: Succès
+    
+    HC -> FS: Lire fichier PDF
+    FS -> HC: Contenu du fichier
+    HC -> U: Téléchargement du PDF
+else Article inexistant ou pas de PDF
+    HC -> U: Erreur 404 ou message d'erreur
+end
+
+@enduml
+
+' ===============================================
+' 6. CRÉATION D'UN ARTICLE (ADMIN)
+' ===============================================
+
+@startuml Creation_Article_Admin
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 6. Création d'un Article (Admin)
+
+actor Admin as A
+participant "ArticlesController" as AC
+participant "ArticleService" as AS
+participant "ArticleRepository" as AR
+participant "CategorieRepository" as CR
+participant "SessionHelper" as SH
+participant "ApplicationDbContext" as DB
+participant "FileSystem" as FS
+database "SQL Server" as SQL
+
+A -> AC: GET /Articles/Create
+AC -> SH: IsAdmin()
+SH -> AC: true
+
+AC -> CR: GetAllAsync()
+CR -> DB: Categories.ToList()
+DB -> SQL: SELECT * FROM Categories
+SQL -> DB: Catégories
+DB -> CR: Catégories
+CR -> AC: Liste des catégories
+AC -> A: Formulaire de création avec catégories
+
+A -> AC: POST /Articles/Create\n(article, fichierPdf?, imageCouverture?)
+AC -> SH: IsAdmin()
+SH -> AC: true
+
+alt Fichier PDF uploadé
+    AC -> FS: Sauvegarder fichier PDF
+    FS -> AC: Chemin du fichier
+    AC -> AC: article.FichierPdf = chemin
+end
+
+alt Image de couverture uploadée
+    AC -> FS: Sauvegarder image
+    FS -> AC: Chemin de l'image
+    AC -> AC: article.ImageCouverture = chemin
+end
+
+AC -> AS: CreateAsync(article)
+AS -> AR: AddAsync(article)
+AR -> DB: Add(article)
+DB -> SQL: INSERT INTO Articles VALUES(...)
+SQL -> DB: Confirmation
+DB -> AR: Article créé
+AR -> AS: Article créé
+AS -> AC: Succès
+
+AC -> A: Redirection vers Index avec message succès
+
+@enduml
+
+' ===============================================
+' 7. DASHBOARD ADMIN
+' ===============================================
+
+@startuml Dashboard_Admin
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 7. Consultation du Dashboard Admin
+
+actor Admin as A
+participant "AdminController" as AC
+participant "ArticleRepository" as AR
+participant "CompteRepository" as CR
+participant "TelechargementRepository" as TR
+participant "SessionHelper" as SH
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+A -> AC: GET /Admin/Dashboard
+AC -> SH: IsAdmin()
+SH -> AC: true
+
+par Statistiques Articles
+    AC -> AR: CountAsync()
+    AR -> DB: Articles.CountAsync()
+    DB -> SQL: SELECT COUNT(*) FROM Articles
+    SQL -> DB: Nombre d'articles
+    DB -> AR: Count
+    AR -> AC: Nombre d'articles
+and Statistiques Utilisateurs
+    AC -> CR: CountUtilisateursAsync()
+    CR -> DB: Comptes.Where(Discriminator == "Utilisateur").CountAsync()
+    DB -> SQL: SELECT COUNT(*) FROM Comptes WHERE Discriminator = 'Utilisateur'
+    SQL -> DB: Nombre d'utilisateurs
+    DB -> CR: Count
+    CR -> AC: Nombre d'utilisateurs
+and Statistiques Téléchargements
+    AC -> TR: CountAsync()
+    TR -> DB: Telechargements.CountAsync()
+    DB -> SQL: SELECT COUNT(*) FROM Telechargements
+    SQL -> DB: Nombre de téléchargements
+    DB -> TR: Count
+    TR -> AC: Nombre de téléchargements
+and Articles Récents
+    AC -> AR: GetRecentAsync(5)
+    AR -> DB: Articles.OrderByDescending(DatePublication).Take(5)
+    DB -> SQL: SELECT TOP 5 * FROM Articles ORDER BY DatePublication DESC
+    SQL -> DB: Articles récents
+    DB -> AR: Articles récents
+    AR -> AC: Articles récents
+end
+
+AC -> A: Vue Dashboard avec toutes les statistiques
+
+@enduml
+
+' ===============================================
+' 8. DÉCONNEXION
+' ===============================================
+
+@startuml Deconnexion
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 8. Déconnexion d'un Utilisateur
+
+actor Utilisateur as U
+participant "AuthController" as AC
+participant "SessionHelper" as SH
+participant "HttpContext.Session" as Session
+
+U -> AC: POST /Auth/Logout
+AC -> SH: ClearUserSession()
+SH -> Session: Clear()
+Session -> SH: Session vidée
+SH -> AC: Succès
+
+AC -> U: Redirection vers Home/Index avec message
+
+@enduml
+
+' ===============================================
+' 9. GESTION DES CATÉGORIES (ADMIN)
+' ===============================================
+
+@startuml Gestion_Categories_Admin
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 9. Gestion des Catégories (Admin)
+
+actor Admin as A
+participant "CategoriesController" as CC
+participant "CategorieService" as CS
+participant "CategorieRepository" as CR
+participant "SessionHelper" as SH
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+' Création d'une catégorie
+A -> CC: GET /Categories/Create
+CC -> SH: IsAdmin()
+SH -> CC: true
+CC -> A: Formulaire de création
+
+A -> CC: POST /Categories/Create\n(categorie)
+CC -> SH: IsAdmin()
+SH -> CC: true
+
+CC -> CS: CreateAsync(categorie)
+CS -> CR: AddAsync(categorie)
+CR -> DB: Add(categorie)
+DB -> SQL: INSERT INTO Categories VALUES(nom, description)
+SQL -> DB: Confirmation
+DB -> CR: Catégorie créée
+CR -> CS: Catégorie créée
+CS -> CC: Succès
+
+CC -> A: Redirection vers Index avec message succès
+
+@enduml
+
+' ===============================================
+' 10. RECHERCHE AVANCÉE
+' ===============================================
+
+@startuml Recherche_Avancee
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 10. Recherche Avancée d'Articles
+
+actor Utilisateur as U
+participant "HomeController" as HC
+participant "ArticleService" as AS
+participant "ArticleRepository" as AR
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+U -> HC: GET /Home/Index?search=terme&categorieId=1
+HC -> AS: SearchArticlesAsync("terme", 1)
+
+AS -> AR: SearchAsync("terme", 1)
+AR -> DB: Articles.Include(Categorie)\n.Where(conditions)
+
+DB -> SQL: SELECT a.*, c.* FROM Articles a\nLEFT JOIN Categories c ON a.CategorieId = c.Id\nWHERE (a.Titre LIKE '%terme%' OR a.Auteur LIKE '%terme%')\nAND a.CategorieId = 1
+
+SQL -> DB: Articles correspondants
+DB -> AR: Liste filtrée
+AR -> AS: Articles trouvés
+AS -> HC: Résultats de recherche
+
+HC -> U: Vue avec articles filtrés + nombre de résultats
+
+@enduml
+
+@enduml

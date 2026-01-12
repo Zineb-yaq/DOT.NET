@@ -1,0 +1,52 @@
+@model IEnumerable<Article>
+@{
+    ViewData["Title"] = "Gestion des Articles";
+}
+
+<div class="row">
+    <div class="col-md-12">
+        <h1 class="display-4 mb-4">📚 Gestion des Articles</h1>
+        <p>
+            <a asp-action="Create" class="btn btn-primary">➕ Ajouter un nouvel article</a>
+        </p>
+    </div>
+</div>
+
+@if (Model != null && Model.Any())
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Titre</th>
+                    <th>Auteur</th>
+                    <th>Catégorie</th>
+                    <th>Date de publication</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var article in Model)
+                {
+                    <tr>
+                        <td>@article.Titre</td>
+                        <td>@(article.Auteur ?? "Non spécifié")</td>
+                        <td>@(article.Categorie?.Nom ?? "Non catégorisé")</td>
+                        <td>@(article.DatePublication?.ToShortDateString() ?? "Non spécifiée")</td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@article.Id" class="btn btn-sm btn-info">Détails</a>
+                            <a asp-action="Edit" asp-route-id="@article.Id" class="btn btn-sm btn-warning">Modifier</a>
+                            <a asp-action="Delete" asp-route-id="@article.Id" class="btn btn-sm btn-danger">Supprimer</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        <p>Aucun article dans la base de données.</p>
+    </div>
+}

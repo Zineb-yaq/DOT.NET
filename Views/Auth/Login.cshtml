@@ -1,0 +1,46 @@
+@{
+    ViewData["Title"] = "Connexion";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h2 class="mb-4">Connexion</h2>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger" role="alert">
+                <i class="fas fa-exclamation-triangle me-2"></i>@ViewBag.Error
+            </div>
+        }
+
+        @if (ViewBag.Success != null)
+        {
+            <div class="alert alert-success" role="alert">
+                <i class="fas fa-check-circle me-2"></i>@ViewBag.Success
+            </div>
+        }
+
+        @if (ViewBag.Warning != null)
+        {
+            <div class="alert alert-warning" role="alert">
+                <i class="fas fa-clock me-2"></i>@ViewBag.Warning
+            </div>
+        }
+
+        <form asp-action="Login" method="post">
+            <div class="mb-3">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" class="form-control" id="email" name="email" required />
+            </div>
+
+            <div class="mb-3">
+                <label for="motDePasse" class="form-label">Mot de passe</label>
+                <input type="password" class="form-control" id="motDePasse" name="motDePasse" required />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Se connecter</button>
+            <a asp-action="Register" class="btn btn-link">Créer un compte</a>
+        </form>
+    </div>
+</div>
+

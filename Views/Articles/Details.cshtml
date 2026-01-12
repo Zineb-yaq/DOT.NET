@@ -1,0 +1,61 @@
+@model Article
+@{
+    ViewData["Title"] = Model.Titre;
+}
+
+<div class="row">
+    <div class="col-md-4">
+        @if (!string.IsNullOrEmpty(Model.ImageCouverture))
+        {
+            <img src="@Model.ImageCouverture" class="img-fluid rounded" alt="@Model.Titre" />
+        }
+        else
+        {
+            <div class="bg-secondary d-flex align-items-center justify-content-center rounded" style="height: 400px;">
+                <span class="text-white fs-1">📖</span>
+            </div>
+        }
+    </div>
+    <div class="col-md-8">
+        <h1 class="display-4">@Model.Titre</h1>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">Auteur:</dt>
+            <dd class="col-sm-9">@(Model.Auteur ?? "Non spécifié")</dd>
+
+            <dt class="col-sm-3">Catégorie:</dt>
+            <dd class="col-sm-9">@(Model.Categorie?.Nom ?? "Non catégorisé")</dd>
+
+            @if (Model.DatePublication.HasValue)
+            {
+                <dt class="col-sm-3">Date de publication:</dt>
+                <dd class="col-sm-9">@Model.DatePublication.Value.ToShortDateString()</dd>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.Description))
+            {
+                <dt class="col-sm-3">Description:</dt>
+                <dd class="col-sm-9">@Model.Description</dd>
+            }
+        </dl>
+
+        <div class="mt-4">
+            @if (!string.IsNullOrEmpty(Model.FichierPdf))
+            {
+                <form asp-controller="Telechargements" asp-action="Download" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="articleId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-success">📥 Télécharger le PDF</button>
+                </form>
+            }
+            else
+            {
+                <p class="text-muted">Aucun fichier PDF disponible pour cet article</p>
+            }
+        </div>
+
+        <div class="mt-3">
+            <a asp-action="Index" class="btn btn-secondary">Retour au catalogue</a>
+        </div>
+    </div>
+</div>

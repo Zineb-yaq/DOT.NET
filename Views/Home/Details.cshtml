@@ -1,0 +1,226 @@
+@model Article
+@{
+    ViewData["Title"] = Model.Titre;
+    var isAuthenticated = ViewBag.IsAuthenticated as bool? ?? false;
+    var userId = ViewBag.UserId as int?;
+}
+
+<div class="row">
+    <div class="col-md-4">
+        @if (!string.IsNullOrEmpty(Model.ImageCouverture))
+        {
+            <img src="@Model.ImageCouverture" class="img-fluid rounded" alt="@Model.Titre" />
+        }
+        else
+        {
+            <div class="bg-secondary d-flex align-items-center justify-content-center rounded" style="height: 400px;">
+                <span class="text-white fs-1">📖</span>
+            </div>
+        }
+    </div>
+    <div class="col-md-8">
+        <h1 class="display-4">@Model.Titre</h1>
+        <hr />
+        <dl class="row">
+            <dt class="col-sm-3">Auteur:</dt>
+            <dd class="col-sm-9">@(Model.Auteur ?? "Non spécifié")</dd>
+
+            <dt class="col-sm-3">Catégorie:</dt>
+            <dd class="col-sm-9">@(Model.Categorie?.Nom ?? "Non catégorisé")</dd>
+
+            @if (Model.DatePublication.HasValue)
+            {
+                <dt class="col-sm-3">Date de publication:</dt>
+                <dd class="col-sm-9">@Model.DatePublication.Value.ToShortDateString()</dd>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.Description))
+            {
+                <dt class="col-sm-3">Description:</dt>
+                <dd class="col-sm-9">@Model.Description</dd>
+            }
+        </dl>
+
+        <div class="mt-4">
+            @if (isAuthenticated)
+            {
+                <div id="favori-section" class="mb-3">
+                    @if (userId.HasValue)
+                    {
+                        @Html.AntiForgeryToken()
+                        <button id="btn-favori" class="btn btn-outline-primary me-2" style="min-width: 200px;">
+                            <span id="favori-icon" style="font-size: 1.2rem;">☆</span> 
+                            <span id="favori-text">Ajouter aux favoris</span>
+                        </button>
+                    }
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.FichierPdf))
+            {
+                @if (isAuthenticated)
+                {
+                    <form asp-controller="Telechargements" asp-action="Download" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="articleId" value="@Model.Id" />
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-download me-1"></i>Télécharger le PDF
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Connectez-vous pour télécharger ce fichier
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Aucun fichier PDF disponible pour cet article
+                </div>
+            }
+        </div>
+
+        <div class="mt-3">
+            <a asp-action="Index" class="btn btn-secondary">Retour au catalogue</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            var livreId = @Model.Id;
+            var userId = @(userId.HasValue ? userId.Value : 0);
+
+            if (userId > 0) {
+                // Vérifier si le livre est en favori
+                $.get('@Url.Action("Check", "Favoris")?articleId=' + livreId, function(data) {
+                    if (data.isFavori) {
+                        $('#favori-icon').text('⭐');
+                        $('#favori-text').text('Retirer des favoris');
+                        $('#btn-favori').data('is-favori', true);
+                        if (data.favoriId) {
+                            $('#btn-favori').data('favori-id', data.favoriId);
+                        }
+                    } else {
+                        $('#favori-icon').text('☆');
+                        $('#favori-text').text('Ajouter aux favoris');
+                        $('#btn-favori').data('is-favori', false);
+                    }
+                });
+
+                // Gérer le clic sur le bouton favori
+                $('#btn-favori').click(function(e) {
+                    e.preventDefault();
+                    var isFavori = $(this).data('is-favori') || false;
+                    var favoriId = $(this).data('favori-id');
+                    var url, data;
+
+                    if (isFavori) {
+                        url = '@Url.Action("RemoveAjax", "Favoris")';
+                        data = { favoriId: favoriId };
+                    } else {
+                        url = '@Url.Action("AddAjax", "Favoris")';
+                        data = { articleId: livreId };
+                    }
+
+                    // Récupérer le token anti-forgery
+                    var token = $('input[name="__RequestVerificationToken"]').val();
+                    if (token) {
+                        data.__RequestVerificationToken = token;
+                    }
+
+                    // Désactiver le bouton pendant la requête
+                    $(this).prop('disabled', true);
+
+                    $.ajax({
+                        url: url,
+                        method: 'POST',
+                        data: data,
+                        success: function(response) {
+                            if (response.success) {
+                                // Mettre à jour l'interface sans recharger
+                                if (isFavori) {
+                                    $('#favori-icon').text('☆');
+                                    $('#favori-text').text('Ajouter aux favoris');
+                                    $('#btn-favori').data('is-favori', false);
+                                    $('#btn-favori').removeClass('btn-primary').addClass('btn-outline-primary');
+                                } else {
+                                    $('#favori-icon').text('⭐');
+                                    $('#favori-text').text('Retirer des favoris');
+                                    $('#btn-favori').data('is-favori', true);
+                                    $('#btn-favori').removeClass('btn-outline-primary').addClass('btn-primary');
+                                    // Récupérer le nouvel ID du favori
+                                    $.get('@Url.Action("Check", "Favoris")?articleId=' + livreId, function(data) {
+                                        if (data.favoriId) {
+                                            $('#btn-favori').data('favori-id', data.favoriId);
+                                        }
+                                    });
+                                }
+                                
+                                // Afficher un message de succès
+                                showToast('success', response.message);
+                            } else {
+                                showToast('error', response.message || 'Une erreur est survenue');
+                            }
+                        },
+                        error: function(xhr, status, error) {
+                            console.error('Erreur AJAX:', error);
+                            showToast('error', 'Une erreur est survenue lors de la communication avec le serveur');
+                        },
+                        complete: function() {
+                            // Réactiver le bouton
+                            $('#btn-favori').prop('disabled', false);
+                        }
+                    });
+                });
+                
+                // Fonction pour afficher les messages toast
+                function showToast(type, message) {
+                    const toastHtml = `
+                        <div class="toast align-items-center text-white bg-${type === 'success' ? 'success' : 'danger'} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                            <div class="d-flex">
+                                <div class="toast-body">
+                                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>
+                                    ${message}
+                                </div>
+                                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Créer le container de toast s'il n'existe pas
+                    if (!document.getElementById('toast-container')) {
+                        const container = document.createElement('div');
+                        container.id = 'toast-container';
+                        container.className = 'toast-container position-fixed top-0 end-0 p-3';
+                        container.style.zIndex = '9999';
+                        document.body.appendChild(container);
+                    }
+                    
+                    const container = document.getElementById('toast-container');
+                    container.insertAdjacentHTML('beforeend', toastHtml);
+                    
+                    const toastElement = container.lastElementChild;
+                    const toast = new bootstrap.Toast(toastElement, {
+                        autohide: true,
+                        delay: 3000
+                    });
+                    
+                    toast.show();
+                    
+                    // Supprimer l'élément après fermeture
+                    toastElement.addEventListener('hidden.bs.toast', function() {
+                        toastElement.remove();
+                    });
+                }
+            }
+        });
+    </script>
+}
+

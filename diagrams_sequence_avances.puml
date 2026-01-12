@@ -1,0 +1,319 @@
+@startuml InkFlow_Blog_Sequence_Avances
+
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+skinparam sequenceLifeLineBackgroundColor #FFC1CC
+skinparam sequenceLifeLineBorderColor #F8BBD9
+skinparam sequenceParticipantBackgroundColor #FFD1DC
+skinparam sequenceParticipantBorderColor #F8BBD9
+
+title InkFlow Blog - Diagrammes de Séquence Avancés
+
+' ===============================================
+' 11. GESTION D'ERREURS - UPLOAD DE FICHIER
+' ===============================================
+
+@startuml Gestion_Erreurs_Upload
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 11. Gestion d'Erreurs - Upload de Fichier
+
+actor Admin as A
+participant "ArticlesController" as AC
+participant "FileSystem" as FS
+participant "SessionHelper" as SH
+
+A -> AC: POST /Articles/Create\n(article + fichier trop volumineux)
+AC -> SH: IsAdmin()
+SH -> AC: true
+
+AC -> AC: Valider taille fichier
+alt Fichier trop volumineux (> 10MB)
+    AC -> A: Erreur "Fichier trop volumineux (max 10MB)"
+else Fichier corrompu
+    AC -> FS: Sauvegarder fichier
+    FS -> AC: Exception "Fichier corrompu"
+    AC -> A: Erreur "Fichier invalide ou corrompu"
+else Extension non autorisée
+    AC -> AC: Vérifier extension (.pdf uniquement)
+    AC -> A: Erreur "Seuls les fichiers PDF sont autorisés"
+else Succès
+    AC -> FS: Sauvegarder fichier
+    FS -> AC: Chemin du fichier
+    AC -> A: Article créé avec succès
+end
+
+@enduml
+
+' ===============================================
+' 12. SESSION EXPIRÉE
+' ===============================================
+
+@startuml Session_Expiree
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 12. Gestion de Session Expirée
+
+actor Utilisateur as U
+participant "FavorisController" as FC
+participant "SessionHelper" as SH
+participant "HttpContext.Session" as Session
+
+U -> FC: POST /Favoris/Ajouter/{articleId}\n(après 30 min d'inactivité)
+FC -> SH: IsAuthenticated()
+SH -> Session: GetString("UserId")
+Session -> SH: null (session expirée)
+SH -> FC: false
+
+FC -> U: Redirection vers /Auth/Login\navec message "Session expirée, veuillez vous reconnecter"
+
+@enduml
+
+' ===============================================
+' 13. ACCÈS NON AUTORISÉ (ADMIN)
+' ===============================================
+
+@startuml Acces_Non_Autorise
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 13. Tentative d'Accès Non Autorisé (Admin)
+
+actor Utilisateur as U
+participant "AdminController" as AC
+participant "SessionHelper" as SH
+participant "AdminOnlyAttribute" as AOA
+
+U -> AC: GET /Admin/Dashboard
+AC -> AOA: OnActionExecuting()
+AOA -> SH: IsAdmin()
+SH -> AOA: false (utilisateur standard)
+
+AOA -> U: Redirection vers /Auth/Login\navec message "Accès refusé - Droits administrateur requis"
+
+@enduml
+
+' ===============================================
+' 14. SUPPRESSION EN CASCADE
+' ===============================================
+
+@startuml Suppression_Cascade
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 14. Suppression d'Article avec Relations
+
+actor Admin as A
+participant "ArticlesController" as AC
+participant "ArticleService" as AS
+participant "ArticleRepository" as AR
+participant "FavoriRepository" as FR
+participant "TelechargementRepository" as TR
+participant "ApplicationDbContext" as DB
+participant "FileSystem" as FS
+database "SQL Server" as SQL
+
+A -> AC: POST /Articles/Delete/{articleId}
+AC -> AS: DeleteAsync(articleId)
+
+AS -> AR: GetByIdAsync(articleId)
+AR -> DB: Articles.Include(Favoris, Telechargements)
+DB -> SQL: SELECT a.*, f.*, t.* FROM Articles a\nLEFT JOIN Favoris f ON a.Id = f.ArticleId\nLEFT JOIN Telechargements t ON a.Id = t.ArticleId
+SQL -> DB: Article avec relations
+DB -> AR: Article complet
+AR -> AS: Article avec relations
+
+par Suppression des relations
+    AS -> FR: DeleteByArticleIdAsync(articleId)
+    FR -> DB: RemoveRange(favoris)
+    DB -> SQL: DELETE FROM Favoris WHERE ArticleId = ?
+and
+    AS -> TR: DeleteByArticleIdAsync(articleId)
+    TR -> DB: RemoveRange(telechargements)
+    DB -> SQL: DELETE FROM Telechargements WHERE ArticleId = ?
+end
+
+AS -> FS: Supprimer fichiers physiques
+alt Fichier PDF existe
+    FS -> FS: Supprimer PDF
+end
+alt Image de couverture existe
+    FS -> FS: Supprimer image
+end
+
+AS -> AR: DeleteAsync(article)
+AR -> DB: Remove(article)
+DB -> SQL: DELETE FROM Articles WHERE Id = ?
+SQL -> DB: Confirmation
+DB -> AR: Article supprimé
+AR -> AS: Succès
+AS -> AC: Succès
+
+AC -> A: Redirection avec message "Article supprimé avec succès"
+
+@enduml
+
+' ===============================================
+' 15. PAGINATION DES RÉSULTATS
+' ===============================================
+
+@startuml Pagination_Resultats
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 15. Pagination des Résultats
+
+actor Utilisateur as U
+participant "HomeController" as HC
+participant "ArticleService" as AS
+participant "ArticleRepository" as AR
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+U -> HC: GET /Home/Index?page=2&pageSize=10
+HC -> AS: GetArticlesPaginatedAsync(page: 2, pageSize: 10)
+
+AS -> AR: GetPaginatedAsync(2, 10)
+AR -> DB: Articles.Skip(10).Take(10)
+DB -> SQL: SELECT * FROM Articles\nORDER BY DatePublication DESC\nOFFSET 10 ROWS FETCH NEXT 10 ROWS ONLY
+
+SQL -> DB: Articles page 2
+DB -> AR: Articles (11-20)
+
+par Compter le total
+    AR -> DB: Articles.CountAsync()
+    DB -> SQL: SELECT COUNT(*) FROM Articles
+    SQL -> DB: Total = 45
+    DB -> AR: Total = 45
+end
+
+AR -> AS: Articles + Total
+AS -> AS: Calculer pagination\n(TotalPages = 5, HasNext = true, HasPrevious = true)
+AS -> HC: PaginatedResult
+
+HC -> U: Vue avec articles page 2 + contrôles pagination
+
+@enduml
+
+' ===============================================
+' 16. VALIDATION CÔTÉ SERVEUR
+' ===============================================
+
+@startuml Validation_Serveur
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 16. Validation Côté Serveur
+
+actor Admin as A
+participant "ArticlesController" as AC
+participant "ModelState" as MS
+participant "ValidationAttributes" as VA
+
+A -> AC: POST /Articles/Create\n(titre vide, auteur trop long)
+AC -> MS: IsValid
+MS -> VA: Valider chaque propriété
+
+VA -> VA: [Required] Titre → ERREUR "Le titre est obligatoire"
+VA -> VA: [StringLength(100)] Auteur → ERREUR "L'auteur ne peut pas dépasser 100 caractères"
+VA -> MS: Erreurs de validation
+MS -> AC: IsValid = false
+
+AC -> A: Retour formulaire avec erreurs\n- "Le titre est obligatoire"\n- "L'auteur ne peut pas dépasser 100 caractères"
+
+@enduml
+
+' ===============================================
+' 17. RECHERCHE AVEC AUTOCOMPLETE
+' ===============================================
+
+@startuml Recherche_Autocomplete
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 17. Recherche avec Autocomplete (AJAX)
+
+actor Utilisateur as U
+participant "Browser/JS" as JS
+participant "HomeController" as HC
+participant "ArticleService" as AS
+participant "ArticleRepository" as AR
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+U -> JS: Tape "java" dans la recherche
+JS -> JS: Attendre 300ms (debounce)
+JS -> HC: GET /Home/Autocomplete?term=java
+
+HC -> AS: GetSuggestionsAsync("java")
+AS -> AR: SearchTitlesAsync("java", limit: 10)
+AR -> DB: Articles.Where(titre contains "java").Take(10)
+DB -> SQL: SELECT TOP 10 Titre FROM Articles\nWHERE Titre LIKE '%java%'
+SQL -> DB: Suggestions
+DB -> AR: Liste des titres
+AR -> AS: Suggestions
+AS -> HC: JSON suggestions
+
+HC -> JS: JSON ["Java Programming", "JavaScript Basics", ...]
+JS -> U: Affiche dropdown avec suggestions
+
+U -> JS: Clique sur "Java Programming"
+JS -> JS: Remplit le champ de recherche
+JS -> HC: GET /Home/Index?search=Java Programming
+HC -> U: Résultats de recherche
+
+@enduml
+
+' ===============================================
+' 18. BACKUP ET RESTAURATION
+' ===============================================
+
+@startuml Backup_Restauration
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 18. Backup et Restauration (Admin)
+
+actor Admin as A
+participant "AdminController" as AC
+participant "BackupService" as BS
+participant "ApplicationDbContext" as DB
+participant "FileSystem" as FS
+database "SQL Server" as SQL
+
+A -> AC: POST /Admin/Backup
+AC -> BS: CreateBackupAsync()
+
+BS -> DB: Database.ExecuteSqlRaw("BACKUP DATABASE...")
+DB -> SQL: BACKUP DATABASE BibliothequeDB\nTO DISK = 'backup_2024_01_15.bak'
+SQL -> DB: Backup créé
+DB -> BS: Succès
+
+par Backup des fichiers
+    BS -> FS: Copier dossier uploads/
+    FS -> BS: Fichiers copiés
+and Backup des images
+    BS -> FS: Copier dossier images/
+    FS -> BS: Images copiées
+end
+
+BS -> FS: Créer archive ZIP complète
+FS -> BS: Archive créée
+BS -> AC: Chemin de l'archive
+
+AC -> A: Téléchargement de l'archive backup
+
+@enduml
+
+@enduml

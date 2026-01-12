@@ -1,0 +1,10 @@
+@model Article
+@{
+    ViewData["Title"] = "Modifier un Article";
+}
+
+<h2>Modifier l'article</h2>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+    <partial name="_Form" />
+</form>

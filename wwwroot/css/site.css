@@ -1,0 +1,904 @@
+/* ==================================================================
+   Bibliothèque Web - Thème Moderne Élégant
+   Design contemporain avec dégradés et glassmorphism
+   Version 2024 - Ultra Responsive & Accessible
+   ================================================================== */
+
+:root {
+    /* Palette rose bébé moderne */
+    --primary-gradient: linear-gradient(135deg, #ffc1cc 0%, #ffb3ba 100%);
+    --secondary-gradient: linear-gradient(135deg, #f8bbd9 0%, #e7a3c1 100%);
+    --accent-gradient: linear-gradient(135deg, #ffd1dc 0%, #ffb6c1 100%);
+    --dark-gradient: linear-gradient(135deg, #8b5a6b 0%, #a0616d 100%);
+    --light-gradient: linear-gradient(135deg, #fff5f8 0%, #ffeef2 100%);
+    
+    /* Couleurs principales */
+    --primary-color: #ffc1cc;
+    --secondary-color: #f8bbd9;
+    --accent-color: #ffd1dc;
+    --dark-color: #8b5a6b;
+    --light-color: #ffffff;
+    --text-primary: #5d4e75;
+    --text-secondary: #8b7d8b;
+    --text-light: #ffffff;
+    
+    /* Glassmorphism rose */
+    --glass-bg: rgba(255, 245, 248, 0.25);
+    --glass-border: rgba(255, 193, 204, 0.18);
+    --glass-shadow: 0 8px 32px 0 rgba(248, 187, 217, 0.37);
+    
+    /* Ombres douces */
+    --shadow-sm: 0 2px 4px rgba(255, 193, 204, 0.1);
+    --shadow-md: 0 4px 6px rgba(255, 193, 204, 0.15);
+    --shadow-lg: 0 10px 15px rgba(255, 193, 204, 0.2);
+    --shadow-xl: 0 20px 25px rgba(255, 193, 204, 0.25);
+    
+    /* Animations et transitions */
+    --transition-fast: 0.2s ease;
+    --transition-normal: 0.3s ease;
+    --transition-slow: 0.5s ease;
+    
+    /* Responsive breakpoints */
+    --mobile: 768px;
+    --tablet: 992px;
+    --desktop: 1200px;
+    
+    /* Safe areas pour mobile */
+    --safe-area-inset-top: env(safe-area-inset-top, 0px);
+    --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-area-inset-left: env(safe-area-inset-left, 0px);
+    --safe-area-inset-right: env(safe-area-inset-right, 0px);
+}
+
+/* =========================
+   RESET MODERNE & BASE
+   ========================= */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    font-family: 'Inter', 'Segoe UI', 'Roboto', sans-serif;
+    line-height: 1.6;
+    color: var(--text-primary);
+    background: linear-gradient(135deg, #ffc1cc 0%, #f8bbd9 50%, #ffd1dc 100%);
+    background-size: 400% 400%;
+    animation: gradientShift 20s ease infinite;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+}
+
+@keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* =========================
+   GLASSMORPHISM BACKGROUND ROSE
+   ========================= */
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: 
+        radial-gradient(circle at 20% 80%, rgba(255, 193, 204, 0.3) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(248, 187, 217, 0.3) 0%, transparent 50%),
+        radial-gradient(circle at 40% 40%, rgba(255, 209, 220, 0.3) 0%, transparent 50%);
+    z-index: -1;
+    pointer-events: none;
+}
+
+/* =========================
+   CONTAINER MODERNE
+   ========================= */
+.container {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    box-shadow: var(--glass-shadow);
+    margin: 1rem auto;
+    padding: 2rem;
+    max-width: 1200px;
+    position: relative;
+    overflow: hidden;
+}
+
+.container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+}
+
+@media (max-width: 768px) {
+    .container {
+        margin: 0.5rem;
+        padding: 1.5rem;
+        border-radius: 15px;
+    }
+}
+
+/* =========================
+   NAVIGATION MODERNE
+   ========================= */
+header {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-lg);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    padding: 0;
+}
+
+.navbar {
+    padding: 1rem 0;
+    min-height: 80px;
+}
+
+.navbar-brand {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 700;
+    font-size: 1.5rem;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.navbar-logo {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--primary-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid rgba(255, 255, 255, 0.4);
+    box-shadow: var(--shadow-md);
+    transition: var(--transition-normal);
+    color: white;
+    font-size: 1.5rem;
+}
+
+.navbar-logo:hover {
+    transform: scale(1.1) rotate(5deg);
+    box-shadow: var(--shadow-xl);
+    background: var(--secondary-gradient);
+}
+
+.navbar-nav .nav-link {
+    font-weight: 500;
+    color: var(--text-light) !important;
+    padding: 0.75rem 1.5rem !important;
+    margin: 0 0.25rem;
+    border-radius: 50px;
+    transition: var(--transition-normal);
+    position: relative;
+    overflow: hidden;
+}
+
+.navbar-nav .nav-link::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: var(--secondary-gradient);
+    transition: var(--transition-normal);
+    z-index: -1;
+}
+
+.navbar-nav .nav-link:hover::before {
+    left: 0;
+}
+
+.navbar-nav .nav-link:hover {
+    color: var(--text-light) !important;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .navbar-brand {
+        font-size: 1.2rem;
+    }
+    
+    .navbar-logo {
+        width: 50px;
+        height: 50px;
+        font-size: 1.2rem;
+    }
+    
+    .navbar-nav .nav-link {
+        padding: 0.5rem 1rem !important;
+        margin: 0.25rem 0;
+        border-radius: 10px;
+    }
+}
+
+/* =========================
+   TYPOGRAPHIE MODERNE
+   ========================= */
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+    line-height: 1.2;
+}
+
+h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 2rem;
+}
+
+h2 {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    position: relative;
+    padding-left: 1rem;
+}
+
+h2::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--secondary-gradient);
+    border-radius: 2px;
+}
+
+h3 {
+    font-size: clamp(1.25rem, 3vw, 2rem);
+}
+
+.display-4 {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    font-weight: 800;
+    background: var(--secondary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.lead {
+    font-size: 1.25rem;
+    font-weight: 300;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+/* =========================
+   CARTES MODERNES
+   ========================= */
+.books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 2rem;
+    margin: 2rem 0;
+}
+
+@media (max-width: 768px) {
+    .books-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .books-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+}
+
+.card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    overflow: hidden;
+    transition: var(--transition-normal);
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--secondary-gradient);
+}
+
+.card:hover {
+    transform: translateY(-10px) scale(1.02);
+    box-shadow: var(--shadow-xl);
+}
+
+.card-img-top {
+    height: 250px;
+    object-fit: cover;
+    transition: var(--transition-normal);
+}
+
+.card:hover .card-img-top {
+    transform: scale(1.1);
+}
+
+.card-body {
+    padding: 1.5rem;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.card-title {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    font-size: 1.25rem;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+    line-height: 1.3;
+}
+
+.card-text {
+    color: var(--text-secondary);
+    line-height: 1.6;
+    flex-grow: 1;
+    margin-bottom: 1rem;
+}
+
+.card-footer {
+    background: rgba(255, 255, 255, 0.1);
+    border-top: 1px solid var(--glass-border);
+    padding: 1rem 1.5rem;
+    margin-top: auto;
+}
+
+/* =========================
+   BOUTONS MODERNES
+   ========================= */
+.btn {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    padding: 0.75rem 2rem;
+    border: none;
+    border-radius: 50px;
+    transition: var(--transition-normal);
+    position: relative;
+    overflow: hidden;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 0.9rem;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: var(--transition-normal);
+}
+
+.btn:hover::before {
+    left: 100%;
+}
+
+.btn-primary {
+    background: var(--primary-gradient);
+    color: var(--text-light);
+    box-shadow: var(--shadow-md);
+}
+
+.btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-xl);
+    color: var(--text-light);
+    background: var(--secondary-gradient);
+}
+
+.btn-secondary {
+    background: var(--secondary-gradient);
+    color: var(--text-light);
+}
+
+.btn-secondary:hover {
+    background: var(--accent-gradient);
+    color: var(--text-light);
+}
+
+.btn-outline-primary {
+    background: transparent;
+    border: 2px solid var(--primary-color);
+    color: var(--primary-color);
+}
+
+.btn-outline-primary:hover {
+    background: var(--primary-gradient);
+    color: var(--text-light);
+    border-color: transparent;
+}
+
+.btn-success {
+    background: var(--accent-gradient);
+    color: var(--text-light);
+}
+
+@media (max-width: 768px) {
+    .btn {
+        width: 100%;
+        margin-bottom: 1rem;
+        padding: 1rem 2rem;
+    }
+}
+
+/* =========================
+   FORMULAIRES MODERNES
+   ========================= */
+.form-control, .form-select {
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+    border-radius: 15px;
+    padding: 1rem 1.5rem;
+    color: var(--text-primary);
+    font-size: 1rem;
+    transition: var(--transition-normal);
+    min-height: 56px;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(255, 193, 204, 0.25);
+    background: rgba(255, 255, 255, 0.6);
+    outline: none;
+}
+
+.form-label {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* =========================
+   TABLES MODERNES
+   ========================= */
+.table-responsive {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--glass-border);
+}
+
+.table {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.table thead th {
+    background: var(--primary-gradient);
+    color: var(--text-light);
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 1.5rem 1rem;
+    border: none;
+    font-size: 0.85rem;
+}
+
+.table tbody td {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 1rem;
+    border-bottom: 1px solid var(--glass-border);
+    vertical-align: middle;
+}
+
+.table tbody tr:hover td {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* =========================
+   ALERTS MODERNES
+   ========================= */
+.alert {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-left: 4px solid var(--primary-color);
+    border-radius: 15px;
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+    box-shadow: var(--shadow-md);
+    color: var(--text-primary);
+}
+
+.alert-info {
+    border-left-color: var(--secondary-color);
+}
+
+.alert-success {
+    border-left-color: #90ee90;
+}
+
+.alert-warning {
+    border-left-color: #ffd700;
+}
+
+.alert-danger {
+    border-left-color: #ff6b6b;
+}
+
+/* =========================
+   FOOTER MODERNE
+   ========================= */
+.footer {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--glass-border);
+    color: var(--text-primary);
+    padding: 2rem 0;
+    margin-top: auto;
+    text-align: center;
+}
+
+.footer .container {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+.footer a {
+    color: var(--secondary-color);
+    text-decoration: none;
+    transition: var(--transition-normal);
+}
+
+.footer a:hover {
+    color: var(--primary-color);
+    text-decoration: underline;
+}
+
+/* =========================
+   ANIMATIONS MODERNES
+   ========================= */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes fadeInRight {
+    from {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.fade-in-up {
+    animation: fadeInUp 0.6s ease-out;
+}
+
+.fade-in-left {
+    animation: fadeInLeft 0.6s ease-out;
+}
+
+.fade-in-right {
+    animation: fadeInRight 0.6s ease-out;
+}
+
+/* =========================
+   UTILITAIRES MODERNES
+   ========================= */
+.glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    box-shadow: var(--glass-shadow);
+}
+
+.gradient-text {
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.hover-lift {
+    transition: var(--transition-normal);
+}
+
+.hover-lift:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-xl);
+}
+
+/* =========================
+   RESPONSIVE FINAL
+   ========================= */
+@media (max-width: 768px) {
+    .container {
+        padding: 1rem;
+        margin: 0.5rem;
+    }
+    
+    h1 {
+        font-size: 2rem;
+    }
+    
+    h2 {
+        font-size: 1.5rem;
+    }
+    
+    .books-grid {
+        gap: 1rem;
+    }
+    
+    .card {
+        border-radius: 15px;
+    }
+    
+    .navbar {
+        padding: 0.5rem 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Fin du thème moderne */
+
+                                                                                                                             
+
+/* =========================
+   EFFETS SPÉCIAUX ROSE BÉBÉ
+   ========================= */
+
+/* Particules flottantes roses */
+.container::after {
+    content: '';
+    position: absolute;
+    top: -50px;
+    left: -50px;
+    width: 100px;
+    height: 100px;
+    background: radial-gradient(circle, rgba(255, 193, 204, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: float 6s ease-in-out infinite;
+    pointer-events: none;
+}
+
+/* Animation de flottement douce */
+@keyframes float {
+    0%, 100% { 
+        transform: translateY(0px) translateX(0px);
+        opacity: 0.3;
+    }
+    50% { 
+        transform: translateY(-20px) translateX(10px);
+        opacity: 0.6;
+    }
+}
+
+/* Effet de brillance sur les cartes */
+.card:hover::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    animation: shine 0.6s ease-in-out;
+    pointer-events: none;
+}
+
+@keyframes shine {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Coeurs flottants pour le thème rose */
+.navbar-brand::after {
+    content: '💕';
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    font-size: 0.8rem;
+    animation: heartbeat 2s ease-in-out infinite;
+    opacity: 0.7;
+}
+
+@keyframes heartbeat {
+    0%, 100% { 
+        transform: scale(1);
+        opacity: 0.7;
+    }
+    50% { 
+        transform: scale(1.2);
+        opacity: 1;
+    }
+}
+
+/* Bordures douces roses */
+.form-control, .form-select {
+    border: 2px solid rgba(255, 193, 204, 0.3);
+    background: rgba(255, 245, 248, 0.8);
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-color);
+    background: rgba(255, 245, 248, 0.95);
+    box-shadow: 0 0 0 0.2rem rgba(255, 193, 204, 0.25), 
+                0 0 20px rgba(255, 193, 204, 0.1);
+}
+
+/* Effet de lueur douce sur les boutons */
+.btn-primary, .btn-secondary {
+    box-shadow: 0 4px 15px rgba(255, 193, 204, 0.3);
+}
+
+.btn-primary:hover, .btn-secondary:hover {
+    box-shadow: 0 8px 25px rgba(255, 193, 204, 0.4);
+}
+
+/* Tables avec thème rose doux */
+.table thead th {
+    background: var(--secondary-gradient);
+    color: white;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+
+.table tbody tr:hover td {
+    background: rgba(255, 193, 204, 0.1);
+}
+
+/* Navigation avec effet rose */
+.navbar {
+    background: rgba(255, 245, 248, 0.95) !important;
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255, 193, 204, 0.2);
+}
+
+.navbar-nav .nav-link {
+    color: var(--text-primary) !important;
+}
+
+.navbar-nav .nav-link:hover {
+    color: var(--primary-color) !important;
+}
+
+/* Footer rose doux */
+.footer {
+    background: rgba(255, 245, 248, 0.95);
+    color: var(--text-primary);
+    border-top: 1px solid rgba(255, 193, 204, 0.2);
+}
+
+/* Amélioration des alertes */
+.alert-info {
+    background: rgba(248, 187, 217, 0.1);
+    border-color: var(--secondary-color);
+    color: var(--text-primary);
+}
+
+/* Effet de survol doux pour les liens */
+a:not(.btn):not(.nav-link) {
+    color: var(--secondary-color);
+    transition: var(--transition-normal);
+}
+
+a:not(.btn):not(.nav-link):hover {
+    color: var(--primary-color);
+    text-shadow: 0 0 8px rgba(255, 193, 204, 0.3);
+}
+
+/* Scrollbar personnalisée rose */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(255, 245, 248, 0.5);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--primary-gradient);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--secondary-gradient);
+}
+
+/* Fin des effets spéciaux rose bébé */

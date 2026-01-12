@@ -1,0 +1,67 @@
+@model Article
+
+@* Shared form partial for creating/editing Article (used by Articles Create/Edit views) *@
+@Html.AntiForgeryToken()
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="Titre" class="form-label"></label>
+    <input asp-for="Titre" class="form-control" />
+    <span asp-validation-for="Titre" class="text-danger"></span>
+ </div>
+
+<div class="mb-3">
+    <label asp-for="Auteur" class="form-label"></label>
+    <input asp-for="Auteur" class="form-control" />
+    <span asp-validation-for="Auteur" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="CategorieId" class="form-label">Catégorie</label>
+    <select asp-for="CategorieId" asp-items="ViewBag.Categories" class="form-select">
+        <option value="">-- Choisir --</option>
+    </select>
+    <span asp-validation-for="CategorieId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="DatePublication" class="form-label"></label>
+    <input asp-for="DatePublication" class="form-control" type="date" />
+    <span asp-validation-for="DatePublication" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Fichier PDF (téléverser)</label>
+    @if (!string.IsNullOrEmpty(Model?.FichierPdf))
+    {
+        <div class="mb-2">
+            <a href="@Model.FichierPdf" target="_blank">Fichier actuel</a>
+        </div>
+    }
+    <input type="file" name="fichierPdf" accept="application/pdf" class="form-control" />
+    <span asp-validation-for="FichierPdf" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Image de couverture (téléverser)</label>
+    @if (!string.IsNullOrEmpty(Model?.ImageCouverture))
+    {
+        <div class="mb-2">
+            <img src="@Model.ImageCouverture" alt="Couverture" style="max-height:120px;" />
+        </div>
+    }
+    <input type="file" name="imageCouverture" accept="image/*" class="form-control" />
+    <span asp-validation-for="ImageCouverture" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a asp-action="Index" class="btn btn-secondary ms-2">Annuler</a>
+</div>

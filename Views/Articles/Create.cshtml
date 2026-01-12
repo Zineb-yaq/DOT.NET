@@ -1,0 +1,10 @@
+@model Article
+@{
+    ViewData["Title"] = "Ajouter un Article";
+}
+
+<h2>Ajouter un nouvel article</h2>
+
+<form asp-action="Create" method="post" enctype="multipart/form-data">
+    <partial name="_Form" />
+</form>

@@ -1,0 +1,305 @@
+@startuml InkFlow_Blog_Sequence_Realtime
+
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+skinparam sequenceLifeLineBackgroundColor #FFC1CC
+skinparam sequenceLifeLineBorderColor #F8BBD9
+skinparam sequenceParticipantBackgroundColor #FFD1DC
+skinparam sequenceParticipantBorderColor #F8BBD9
+
+title InkFlow Blog - Diagrammes de Séquence Temps Réel
+
+' ===============================================
+' 19. NOTIFICATIONS EN TEMPS RÉEL
+' ===============================================
+
+@startuml Notifications_Temps_Reel
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 19. Notifications en Temps Réel (SignalR)
+
+actor Admin as A
+actor "Utilisateur 1" as U1
+actor "Utilisateur 2" as U2
+participant "ArticlesController" as AC
+participant "NotificationHub" as NH
+participant "SignalR Client" as SC1
+participant "SignalR Client" as SC2
+
+U1 -> SC1: Connexion à NotificationHub
+SC1 -> NH: Connect()
+NH -> SC1: Connexion établie
+
+U2 -> SC2: Connexion à NotificationHub  
+SC2 -> NH: Connect()
+NH -> SC2: Connexion établie
+
+A -> AC: POST /Articles/Create (nouvel article)
+AC -> AC: Créer article avec succès
+AC -> NH: NotifyNewArticle(article)
+
+NH -> SC1: Nouveau article disponible: "Titre"
+SC1 -> U1: Notification toast "Nouvel article publié!"
+
+NH -> SC2: Nouveau article disponible: "Titre"
+SC2 -> U2: Notification toast "Nouvel article publié!"
+
+@enduml
+
+' ===============================================
+' 20. CHAT EN TEMPS RÉEL (COMMENTAIRES)
+' ===============================================
+
+@startuml Chat_Commentaires
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 20. Système de Commentaires en Temps Réel
+
+actor "Utilisateur 1" as U1
+actor "Utilisateur 2" as U2
+participant "CommentairesController" as CC
+participant "CommentHub" as CH
+participant "SignalR Client" as SC1
+participant "SignalR Client" as SC2
+participant "CommentaireRepository" as CR
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+U1 -> SC1: Ouvrir page article
+SC1 -> CH: JoinGroup("Article_123")
+CH -> SC1: Rejoint le groupe Article_123
+
+U2 -> SC2: Ouvrir même page article
+SC2 -> CH: JoinGroup("Article_123")
+CH -> SC2: Rejoint le groupe Article_123
+
+U1 -> CC: POST /Commentaires/Ajouter\n(articleId: 123, contenu: "Super article!")
+CC -> CR: AddAsync(commentaire)
+CR -> DB: Add(commentaire)
+DB -> SQL: INSERT INTO Commentaires VALUES(...)
+SQL -> DB: Commentaire créé
+DB -> CR: Commentaire avec utilisateur
+CR -> CC: Commentaire complet
+
+CC -> CH: SendToGroup("Article_123", commentaire)
+CH -> SC1: Nouveau commentaire (pas d'envoi à l'expéditeur)
+CH -> SC2: Nouveau commentaire
+SC2 -> U2: Affichage du nouveau commentaire en temps réel
+
+@enduml
+
+' ===============================================
+' 21. SYNCHRONISATION MULTI-ONGLETS
+' ===============================================
+
+@startuml Synchronisation_Multi_Onglets
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 21. Synchronisation Multi-Onglets
+
+actor Utilisateur as U
+participant "Onglet 1" as O1
+participant "Onglet 2" as O2
+participant "LocalStorage" as LS
+participant "BroadcastChannel" as BC
+participant "FavorisController" as FC
+
+U -> O1: Ouvrir page article
+U -> O2: Ouvrir même page article dans nouvel onglet
+
+U -> O1: Cliquer "Ajouter aux favoris"
+O1 -> FC: POST /Favoris/Ajouter/{articleId}
+FC -> O1: Succès "Article ajouté aux favoris"
+
+O1 -> LS: Mettre à jour favoris
+O1 -> BC: Broadcast "favori_added", {articleId: 123}
+
+BC -> O2: Message "favori_added" reçu
+O2 -> O2: Mettre à jour UI (bouton devient "Retirer des favoris")
+O2 -> U: Interface synchronisée automatiquement
+
+@enduml
+
+' ===============================================
+' 22. UPLOAD PROGRESSIF DE FICHIERS
+' ===============================================
+
+@startuml Upload_Progressif
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 22. Upload Progressif de Fichiers (AJAX)
+
+actor Admin as A
+participant "Browser/JS" as JS
+participant "ProgressBar" as PB
+participant "ArticlesController" as AC
+participant "FileSystem" as FS
+
+A -> JS: Sélectionner fichier PDF (5MB)
+JS -> JS: Valider fichier (taille, type)
+JS -> PB: Initialiser barre de progression
+
+JS -> AC: POST /Articles/UploadFile (chunk 1/5)
+AC -> FS: Écrire chunk 1
+FS -> AC: Chunk 1 sauvé
+AC -> JS: Progress: 20%
+JS -> PB: Mettre à jour 20%
+
+JS -> AC: POST /Articles/UploadFile (chunk 2/5)
+AC -> FS: Écrire chunk 2
+FS -> AC: Chunk 2 sauvé
+AC -> JS: Progress: 40%
+JS -> PB: Mettre à jour 40%
+
+JS -> AC: POST /Articles/UploadFile (chunk 3/5)
+AC -> FS: Écrire chunk 3
+FS -> AC: Chunk 3 sauvé
+AC -> JS: Progress: 60%
+JS -> PB: Mettre à jour 60%
+
+JS -> AC: POST /Articles/UploadFile (chunk 4/5)
+AC -> FS: Écrire chunk 4
+FS -> AC: Chunk 4 sauvé
+AC -> JS: Progress: 80%
+JS -> PB: Mettre à jour 80%
+
+JS -> AC: POST /Articles/UploadFile (chunk 5/5)
+AC -> FS: Écrire chunk 5 + assembler fichier
+FS -> AC: Fichier complet créé
+AC -> JS: Progress: 100% + chemin fichier
+JS -> PB: Upload terminé
+PB -> A: "Fichier uploadé avec succès!"
+
+@enduml
+
+' ===============================================
+' 23. CACHE ET PERFORMANCE
+' ===============================================
+
+@startuml Cache_Performance
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 23. Gestion du Cache pour Performance
+
+actor Utilisateur as U
+participant "HomeController" as HC
+participant "MemoryCache" as MC
+participant "ArticleService" as AS
+participant "ArticleRepository" as AR
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+U -> HC: GET /Home/Index (première visite)
+HC -> MC: GetAsync("articles_cache")
+MC -> HC: null (pas en cache)
+
+HC -> AS: GetAllArticlesAsync()
+AS -> AR: GetAllAsync()
+AR -> DB: Articles.Include(Categorie).ToList()
+DB -> SQL: SELECT a.*, c.* FROM Articles a LEFT JOIN Categories c...
+SQL -> DB: Tous les articles
+DB -> AR: Articles avec catégories
+AR -> AS: Articles
+AS -> HC: Articles
+
+HC -> MC: SetAsync("articles_cache", articles, expiry: 5min)
+MC -> HC: Mis en cache
+HC -> U: Page avec articles
+
+' Visite suivante dans les 5 minutes
+U -> HC: GET /Home/Index (visite suivante)
+HC -> MC: GetAsync("articles_cache")
+MC -> HC: Articles (depuis le cache)
+HC -> U: Page avec articles (réponse rapide, pas de DB)
+
+@enduml
+
+' ===============================================
+' 24. AUDIT ET LOGGING
+' ===============================================
+
+@startuml Audit_Logging
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 24. Audit et Logging des Actions
+
+actor Admin as A
+participant "ArticlesController" as AC
+participant "AuditService" as AUS
+participant "Logger" as LOG
+participant "AuditRepository" as AUR
+participant "ApplicationDbContext" as DB
+database "SQL Server" as SQL
+
+A -> AC: POST /Articles/Delete/{articleId}
+AC -> AUS: LogAction("DELETE_ARTICLE", userId, articleId)
+
+AUS -> AUS: Créer AuditLog
+note right: Action: DELETE_ARTICLE\nUserId: 1\nEntityId: 123\nTimestamp: Now\nIPAddress: 192.168.1.1
+
+par Logging fichier
+    AUS -> LOG: LogInformation("Admin {userId} deleted article {articleId}")
+    LOG -> LOG: Écrire dans fichier log
+and Audit base de données
+    AUS -> AUR: AddAsync(auditLog)
+    AUR -> DB: Add(auditLog)
+    DB -> SQL: INSERT INTO AuditLogs VALUES(...)
+    SQL -> DB: Audit enregistré
+end
+
+AUS -> AC: Audit terminé
+AC -> A: Article supprimé (avec audit)
+
+@enduml
+
+' ===============================================
+' 25. INTÉGRATION API EXTERNE
+' ===============================================
+
+@startuml Integration_API_Externe
+!theme plain
+skinparam backgroundColor #FFF5F8
+skinparam sequenceArrowColor #F8BBD9
+
+title 25. Intégration API Externe (Enrichissement Métadonnées)
+
+actor Admin as A
+participant "ArticlesController" as AC
+participant "MetadataService" as MS
+participant "HttpClient" as HTTP
+participant "Google Books API" as GBA
+participant "ArticleRepository" as AR
+
+A -> AC: POST /Articles/Create\n(titre: "Clean Code")
+AC -> MS: EnrichMetadataAsync("Clean Code")
+
+MS -> HTTP: GET https://www.googleapis.com/books/v1/volumes?q=Clean+Code
+HTTP -> GBA: Recherche livre
+GBA -> HTTP: JSON response avec métadonnées
+HTTP -> MS: Métadonnées du livre
+
+MS -> MS: Parser JSON\n(auteur, description, image couverture, ISBN)
+MS -> AC: Métadonnées enrichies
+
+AC -> AC: Fusionner données utilisateur + API
+AC -> AR: SaveAsync(article enrichi)
+AR -> AC: Article sauvé avec métadonnées complètes
+
+AC -> A: "Article créé avec métadonnées automatiques!"
+
+@enduml
+
+@enduml
